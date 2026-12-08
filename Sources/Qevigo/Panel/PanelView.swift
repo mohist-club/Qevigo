@@ -13,6 +13,7 @@ struct PanelActions {
     var openGoogleAI: () -> Void = {}
     var copySource: () -> Void = {}
     var copyTranslation: () -> Void = {}
+    var close: () -> Void = {}
     var textViewReady: (NSTextView) -> Void = { _ in }
 }
 
@@ -170,6 +171,18 @@ struct TranslationPanelView: View {
             .buttonStyle(.plain)
             .disabled(state.trimmedSource.isEmpty)
             .help(tr("将原文发送到 Google AI 模式", "Send source text to Google AI Mode"))
+
+            // Always there, so the panel can be closed even if it never got the
+            // keyboard focus that Esc and losing focus both depend on.
+            Button(action: actions.close) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 30, height: 30)
+                    .neutralSurface(cornerRadius: 9)
+            }
+            .buttonStyle(.plain)
+            .help(tr("关闭（Esc）", "Close (Esc)"))
         }
         .padding(.horizontal, 18)
         .frame(height: 52)

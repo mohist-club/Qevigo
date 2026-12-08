@@ -19,6 +19,8 @@ final class FloatingTranslationPanel: NSPanel {
     private var isApplyingFrame = false
     var onClear: (() -> Void)?
     private var observers: [NSObjectProtocol] = []
+    /// Watches clicks in other apps while the panel is up.
+    private var outsideClickMonitor: Any?
 
     static let defaultSize = NSSize(width: 940, height: 580)
     static let minimumSize = NSSize(width: 740, height: 460)
@@ -50,6 +52,7 @@ final class FloatingTranslationPanel: NSPanel {
             self?.sourceTextView = textView
             previousReady(textView)
         }
+        panelActions.close = { [weak self] in self?.close() }
         let hosting = TransparentHostingView(rootView: TranslationPanelView(state: state, store: store, actions: panelActions))
         hosting.wantsLayer = true
         hosting.layer?.backgroundColor = NSColor.clear.cgColor
@@ -76,11 +79,38 @@ final class FloatingTranslationPanel: NSPanel {
         })
     }
 
-    deinit { observers.forEach(NotificationCenter.default.removeObserver) }
+    deinit {
+        observers.forEach(NotificationCenter.default.removeObserver)
+        if let outsideClickMonitor { NSEvent.removeMonitor(outsideClickMonitor) }
+    }
 
     override var canBecomeKey: Bool { true }
 
     override func cancelOperation(_ sender: Any?) { close() }
+
+    override func close() {
+        removeOutsideClickMonitor()
+        super.close()
+    }
+
+    /// Closing on lost focus only works once the panel has had focus. When it
+    /// never became key (another app took focus as it appeared), a click
+    /// elsewhere still closes it, unless it is pinned.
+    @MainActor
+    private func installOutsideClickMonitor() {
+        guard outsideClickMonitor == nil else { return }
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.isVisible, !self.state.isPinned else { return }
+                self.close()
+            }
+        }
+    }
+
+    private func removeOutsideClickMonitor() {
+        if let outsideClickMonitor { NSEvent.removeMonitor(outsideClickMonitor) }
+        outsideClickMonitor = nil
+    }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
@@ -169,6 +199,7 @@ final class FloatingTranslationPanel: NSPanel {
         isApplyingFrame = false
         orderFrontRegardless()
         makeKey()
+        installOutsideClickMonitor()
     }
 
     private func size(from saved: PanelFrame?) -> NSSize {

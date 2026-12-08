@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.rebuildMenus()
         }
         env.settings.$preferences
-            .map { ($0.interfaceLanguage, $0.translateShortcutEnabled, $0.appLauncherShortcutEnabled) }
+            .map { ($0.interfaceLanguage, $0.translateShortcutEnabled, $0.appLauncherShortcutEnabled, $0.clipboardHistoryEnabled) }
             .removeDuplicates { $0 == $1 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -32,6 +32,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.syncHotkeys()
             }
             .store(in: &cancellables)
+
+        ClipboardMonitor.shared.configure(settings: env.settings)
+        ClipboardPanelController.shared.onTranslate = { [weak self] text in self?.coordinator.translate(text: text) }
+        ClipboardPanelController.shared.onOpenSettings = { [weak self] in self?.openSettings(tab: .clipboard) }
 
         NotificationCenter.default.addObserver(forName: .qevigoShortcutRecording, object: nil, queue: .main) { [weak self] note in
             MainActor.assumeIsolated {
@@ -48,6 +52,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             settingsController = controller
             let directory = URL(fileURLWithPath: arguments[index + 1])
             Task { await SnapshotTool.run(directory: directory, controller: controller) }
+            return
+        }
+        if let index = arguments.firstIndex(of: "--demo-clipboard"), arguments.indices.contains(index + 1) {
+            if arguments.contains("--english") { env.settings.preferences.interfaceLanguage = .english }
+            let output = URL(fileURLWithPath: arguments[index + 1])
+            Task { await SnapshotTool.clipboard(to: output) }
             return
         }
         if let index = arguments.firstIndex(of: "--demo-launcher"), arguments.indices.contains(index + 1) {
@@ -92,9 +102,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hotkeys.sync(
             translateEnabled: env.settings.preferences.translateShortcutEnabled,
             launcherEnabled: env.settings.preferences.appLauncherShortcutEnabled,
+            clipboardEnabled: env.settings.preferences.clipboardHistoryEnabled,
             bindings: env.settings.bindings,
             onTranslate: { [weak self] in self?.coordinator.trigger() },
-            onLauncher: { AppLauncher.shared.toggle() }
+            onLauncher: { AppLauncher.shared.toggle() },
+            onClipboard: { ClipboardPanelController.shared.toggle() }
         )
     }
 
@@ -187,10 +199,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             launcher.setShortcut(for: .showAllApplications)
             menu.addItem(launcher)
         }
+        if env.settings.preferences.clipboardHistoryEnabled {
+            let clipboard = NSMenuItem(title: tr("剪贴板历史", "Clipboard History"), action: #selector(showClipboard), keyEquivalent: "")
+            clipboard.target = self
+            let image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: nil)
+            image?.size = NSSize(width: 16, height: 16)
+            clipboard.image = image
+            clipboard.setShortcut(for: .clipboardHistory)
+            menu.addItem(clipboard)
+        }
         let bindings = env.settings.bindings.filter(\.isEnabled)
         guard !bindings.isEmpty else {
-            // All Apps is already listed, so the menu is not empty.
-            guard !env.settings.preferences.appLauncherShortcutEnabled else { return }
+            // A built-in item is already listed, so the menu is not empty.
+            guard !env.settings.preferences.appLauncherShortcutEnabled,
+                  !env.settings.preferences.clipboardHistoryEnabled else { return }
             let empty = NSMenuItem(title: tr("尚未设置快捷键", "No Shortcuts Yet"), action: nil, keyEquivalent: "")
             empty.isEnabled = false
             menu.addItem(empty)
@@ -232,6 +254,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openShortcutsSettings() { openSettings(tab: .shortcuts) }
 
     @objc private func showAllApps() { AppLauncher.shared.show() }
+
+    @objc private func showClipboard() { ClipboardPanelController.shared.show() }
 
     // Global hotkeys would be buffered while the menu tracks events and fire
     // after it closes, so pause them while the menu is open.

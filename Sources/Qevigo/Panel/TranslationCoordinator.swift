@@ -31,6 +31,11 @@ final class TranslationCoordinator {
         }
     }
 
+    /// Translates given text, as from the clipboard history.
+    func translate(text: String) {
+        open(with: text.trimmingCharacters(in: .whitespacesAndNewlines), near: NSEvent.mouseLocation)
+    }
+
     /// Opens the panel with fixed text, bypassing text capture (dev snapshots).
     @discardableResult
     func openDemo(text: String) -> FloatingTranslationPanel? {

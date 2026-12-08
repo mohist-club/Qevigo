@@ -70,6 +70,16 @@ public final class EncryptedFileSecretStore: SecretStoring, @unchecked Sendable 
         return String(data: clear, encoding: .utf8)
     }
 
+    /// Raw bytes, for the clipboard history and its images.
+    static func seal(_ data: Data) -> Data? {
+        try? AES.GCM.seal(data, using: key(salt: "qevigo.clipboard.v1")).combined
+    }
+
+    static func open(_ sealed: Data) -> Data? {
+        guard let box = try? AES.GCM.SealedBox(combined: sealed) else { return nil }
+        return try? AES.GCM.open(box, using: key(salt: "qevigo.clipboard.v1"))
+    }
+
     /// Also used to read keys written by the legacy app (`legacy` salt).
     static func key(salt: String) -> SymmetricKey {
         SymmetricKey(data: SHA256.hash(data: Data("\(salt)|\(machineIdentifier())".utf8)))

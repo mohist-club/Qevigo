@@ -24,6 +24,9 @@ final class TextCaptureService {
     }
 
     private func copyFallback() async -> String? {
+        // The copy and the restore below are not something the user copied.
+        ClipboardMonitor.shared.suspend()
+        defer { ClipboardMonitor.shared.resume() }
         let pasteboard = NSPasteboard.general
         let previousCount = pasteboard.changeCount
         let backup: [NSPasteboardItem] = pasteboard.pasteboardItems?.map { item in

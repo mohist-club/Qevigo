@@ -6,6 +6,7 @@ import SwiftUI
 private enum ShortcutRowID: Hashable {
     case translate
     case launcher
+    case clipboard
     case binding(UUID)
 }
 
@@ -47,6 +48,15 @@ struct ShortcutsTab: View {
                     )
                     .tag(ShortcutRowID.launcher)
 
+                    row(
+                        icon: AnyView(Image(systemName: "doc.on.clipboard").resizable().scaledToFit().foregroundStyle(.secondary)),
+                        title: tr("剪贴板历史", "Clipboard History"),
+                        subtitle: tr("内置 · 从屏幕底部呼出复制过的内容", "Built-in · Everything you copied, from the bottom of the screen"),
+                        name: .clipboardHistory,
+                        isEnabled: $store.preferences.clipboardHistoryEnabled
+                    )
+                    .tag(ShortcutRowID.clipboard)
+
                     ForEach($store.bindings) { $binding in
                         row(
                             icon: icon(for: binding),
@@ -81,7 +91,7 @@ struct ShortcutsTab: View {
                         .help(tr("删除所选快捷键", "Delete Selected Shortcut"))
 
                     Spacer()
-                    Text(tr("共 \(store.bindings.count + 2) 个", "\(store.bindings.count + 2) total"))
+                    Text(tr("共 \(store.bindings.count + 3) 个", "\(store.bindings.count + 3) total"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

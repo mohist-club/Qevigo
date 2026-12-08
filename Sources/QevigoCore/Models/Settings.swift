@@ -24,6 +24,13 @@ public struct AppPreferences: Codable, Equatable, Sendable {
     /// The full-screen app grid. It has no default key, so being on does
     /// nothing until a shortcut is recorded.
     public var appLauncherShortcutEnabled = true
+    /// Recording what is copied. Off until switched on: it reads everything copied.
+    public var clipboardHistoryEnabled = false
+    /// 0 keeps items until the count limit drops them.
+    public var clipboardRetentionDays = 30
+    public var clipboardMaxItems = 500
+    /// Bundle identifiers of apps whose copies are not recorded.
+    public var clipboardExcludedApps: [String] = []
     /// Empty means: look in the usual places.
     public var openvpnPath = ""
 
@@ -38,6 +45,10 @@ public struct AppPreferences: Codable, Equatable, Sendable {
         glassTransparency = min(max(transparency, 0.15), 0.85)
         translateShortcutEnabled = try c.decodeIfPresent(Bool.self, forKey: .translateShortcutEnabled) ?? true
         appLauncherShortcutEnabled = try c.decodeIfPresent(Bool.self, forKey: .appLauncherShortcutEnabled) ?? true
+        clipboardHistoryEnabled = try c.decodeIfPresent(Bool.self, forKey: .clipboardHistoryEnabled) ?? false
+        clipboardRetentionDays = max(0, try c.decodeIfPresent(Int.self, forKey: .clipboardRetentionDays) ?? 30)
+        clipboardMaxItems = min(max(try c.decodeIfPresent(Int.self, forKey: .clipboardMaxItems) ?? 500, 10), 5000)
+        clipboardExcludedApps = try c.decodeIfPresent([String].self, forKey: .clipboardExcludedApps) ?? []
         openvpnPath = try c.decodeIfPresent(String.self, forKey: .openvpnPath) ?? ""
     }
 }

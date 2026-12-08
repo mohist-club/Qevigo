@@ -108,6 +108,10 @@ final class SettingsStore: ObservableObject {
         if var imported = snapshot.preferences {
             imported.translateShortcutEnabled = preferences.translateShortcutEnabled
             imported.appLauncherShortcutEnabled = preferences.appLauncherShortcutEnabled
+            imported.clipboardHistoryEnabled = preferences.clipboardHistoryEnabled
+            imported.clipboardRetentionDays = preferences.clipboardRetentionDays
+            imported.clipboardMaxItems = preferences.clipboardMaxItems
+            imported.clipboardExcludedApps = preferences.clipboardExcludedApps
             preferences = imported
         }
         for (id, key) in snapshot.apiKeys {

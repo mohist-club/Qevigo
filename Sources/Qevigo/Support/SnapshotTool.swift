@@ -53,6 +53,22 @@ enum SnapshotTool {
         NSApp.terminate(nil)
     }
 
+    /// `Qevigo --demo-clipboard <png>`: shows the clipboard bar with sample
+    /// items (kept in memory only), renders it and quits.
+    static func clipboard(to url: URL) async {
+        ClipboardMonitor.shared.loadDemoItems()
+        let controller = ClipboardPanelController.shared
+        controller.staysOpenWhenInactive = true
+        controller.show()
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        if let view = controller.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        }
+        NSApp.terminate(nil)
+    }
+
     /// Renders the translation panel after `delay` seconds and quits.
     static func panel(_ panel: FloatingTranslationPanel, to url: URL, delay: Double) async {
         try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
@@ -67,6 +83,7 @@ enum SnapshotTool {
         switch tab {
         case .general: return "general"
         case .shortcuts: return "shortcuts"
+        case .clipboard: return "clipboard"
         case .services: return "services"
         case .advanced: return "advanced"
         case .about: return "about"

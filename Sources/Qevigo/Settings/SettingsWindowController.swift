@@ -4,12 +4,13 @@ import QevigoCore
 import SwiftUI
 
 enum SettingsTab: Int, CaseIterable {
-    case general, shortcuts, services, advanced, about
+    case general, shortcuts, clipboard, services, advanced, about
 
     var symbol: String {
         switch self {
         case .general: return "gearshape"
         case .shortcuts: return "keyboard"
+        case .clipboard: return "doc.on.clipboard"
         case .services: return "globe"
         case .advanced: return "slider.horizontal.3"
         case .about: return "info.circle"
@@ -20,6 +21,7 @@ enum SettingsTab: Int, CaseIterable {
         switch self {
         case .general: return tr("通用", "General")
         case .shortcuts: return tr("快捷键", "Shortcuts")
+        case .clipboard: return tr("剪贴板", "Clipboard")
         case .services: return tr("翻译服务", "Services")
         case .advanced: return tr("高级", "Advanced")
         case .about: return tr("关于", "About")
@@ -102,6 +104,7 @@ private final class SettingsTabViewController: NSTabViewController {
         switch tab {
         case .general: return AnyView(GeneralTab().environmentObject(store).environmentObject(env.updates))
         case .shortcuts: return AnyView(ShortcutsTab().environmentObject(store))
+        case .clipboard: return AnyView(ClipboardTab().environmentObject(store))
         case .services: return AnyView(ServicesTab(health: env.translation.health).environmentObject(store))
         case .advanced: return AnyView(AdvancedTab().environmentObject(store))
         case .about: return AnyView(AboutTab().environmentObject(store).environmentObject(env.updates))

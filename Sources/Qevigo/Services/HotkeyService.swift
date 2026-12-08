@@ -7,6 +7,7 @@ extension KeyboardShortcuts.Name {
     static let translateSelection = Self("translateSelection", default: .init(.t, modifiers: [.control, .option]))
     /// No default: every obvious combination already means something somewhere.
     static let showAllApplications = Self("showAllApplications")
+    static let clipboardHistory = Self("clipboardHistory")
 }
 
 extension Notification.Name {
@@ -19,8 +20,8 @@ extension Notification.Name {
 final class HotkeyService {
     /// Re-registers every global hotkey from scratch.
     func sync(
-        translateEnabled: Bool, launcherEnabled: Bool, bindings: [LaunchBinding],
-        onTranslate: @escaping () -> Void, onLauncher: @escaping () -> Void
+        translateEnabled: Bool, launcherEnabled: Bool, clipboardEnabled: Bool, bindings: [LaunchBinding],
+        onTranslate: @escaping () -> Void, onLauncher: @escaping () -> Void, onClipboard: @escaping () -> Void
     ) {
         KeyboardShortcuts.removeAllHandlers()
         if translateEnabled {
@@ -28,6 +29,9 @@ final class HotkeyService {
         }
         if launcherEnabled {
             KeyboardShortcuts.onKeyUp(for: .showAllApplications, action: onLauncher)
+        }
+        if clipboardEnabled {
+            KeyboardShortcuts.onKeyUp(for: .clipboardHistory, action: onClipboard)
         }
         for binding in bindings where binding.isEnabled {
             KeyboardShortcuts.onKeyUp(for: KeyboardShortcuts.Name(binding.hotkeyName)) { ActionLauncher.execute(binding) }

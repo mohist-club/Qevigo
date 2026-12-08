@@ -74,7 +74,17 @@ jobs:
           perl -e 'alarm 60; exec @ARGV' "$APP" --demo-launcher "$OUT/launcher-edit.png" --demo-edit || true
           perl -e 'alarm 60; exec @ARGV' "$APP" --demo-launcher "$OUT/launcher-remove.png" --demo-edit --ask-remove || true
           perl -e 'alarm 60; exec @ARGV' "$APP" --demo-panel "Hello, world" "$OUT/panel.png" || true
+          perl -e 'alarm 60; exec @ARGV' "$APP" --demo-clipboard "$OUT/clipboard.png" || true
           ls -l "$OUT"
+
+      - name: TEMP print thumbnails
+        continue-on-error: true
+        run: |
+          for f in dist/screenshots/clipboard.png dist/screenshots/settings-2-clipboard.png dist/screenshots/settings-1-shortcuts.png; do
+            [ -f "$f" ] || { echo "MISSING $f"; continue; }
+            sips -s format jpeg -s formatOptions 60 -Z 1100 "$f" --out "/tmp/thumb.jpg" >/dev/null
+            echo "THUMB $(basename "$f") $(base64 -i /tmp/thumb.jpg | tr -d '\n')"
+          done
 
       - uses: actions/upload-artifact@v4
         with:
